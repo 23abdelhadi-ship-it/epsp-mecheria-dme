@@ -58,6 +58,12 @@ button:disabled{background:#9db8b0}
 <textarea name="entry.1636089311" placeholder="اكتب أي ملاحظة…"></textarea></div>
 <button type="submit" id="btn">إرسال الحصيلة</button>
 <div id="msg"></div>
+<div id="summaryBox" style="display:none;margin-top:14px">
+<label>نص التبليغ الجاهز للتحويل فورًا</label>
+<textarea id="summary" readonly style="min-height:190px;text-align:right;font-size:16px"></textarea>
+<button type="button" id="copyBtn" style="background:#1450a0">نسخ النص</button>
+<button type="button" id="waBtn" style="background:#128c4a">مشاركة واتساب</button>
+</div>
 </form>
 </div>
 </div>
@@ -101,6 +107,14 @@ document.getElementById('f').addEventListener('submit',function(e){
    var t=new Date();
    var hh=('0'+t.getHours()).slice(-2), mm=('0'+t.getMinutes()).slice(-2);
    msg.textContent='أُرسلت حصيلة '+point.value+' ('+p.value+') على الساعة '+hh+':'+mm+' ✓';
+   var v=function(i){return document.querySelector('[name="entry.'+i+'"]').value||'0';};
+   var reg=+v('453835162'), ex=+v('794034066');
+   var notes=document.querySelector('[name="entry.1636089311"]').value;
+   var txt='حصيلة DME — '+point.value+'\nالفترة: '+p.value+'\nالمسجلون في الاستقبال: '+reg+'\nالمفحوصون من الطبيب: '+ex+'\nالفجوة: '+(reg-ex)+'\nقاعة العلاج: '+v('2108740021')+'\nالأشعة المطلوبة: '+v('944309214')+'\nالتحاليل المطلوبة: '+v('685052287')+'\nأسماء المرضى في DME: '+v('966937167');
+   if(notes){txt+='\nملاحظات: '+notes;}
+   document.getElementById('summary').value=txt;
+   document.getElementById('summaryBox').style.display='block';
+   document.getElementById('summaryBox').scrollIntoView({behavior:'smooth'});
    btn.textContent='أُرسلت ✓';
    // stay disabled until something changes, so the same report is not sent twice
    var form=document.getElementById('f');
@@ -113,6 +127,16 @@ document.getElementById('f').addEventListener('submit',function(e){
    msg.textContent='تعذر الإرسال، تحقق من الاتصال وحاول مجددًا';
    btn.disabled=false;btn.textContent='إرسال الحصيلة';
  });
+});
+document.getElementById('copyBtn').addEventListener('click',function(){
+ var t=document.getElementById('summary');t.select();
+ if(navigator.clipboard){navigator.clipboard.writeText(t.value);}
+ else{document.execCommand('copy');}
+ this.textContent='نُسخ ✓';
+});
+document.getElementById('waBtn').addEventListener('click',function(){
+ var txt=document.getElementById('summary').value;
+ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 });
 </script>
 </body>
