@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a7a5c">
+<title>تقرير DME اليومي — EPSP المشرية</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
+body{margin:0;background:#f4f6f8;color:#123;padding:14px}
+.wrap{max-width:760px;margin:auto}
+h1{font-size:24px;text-align:center;margin:8px 0 2px}
+.sub{text-align:center;color:#567;font-size:15px;margin-bottom:14px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+label{font-size:16px;font-weight:600;display:block;margin-bottom:6px}
+select,input,textarea{width:100%;font-size:20px;padding:13px;border:2px solid #cfd8e3;border-radius:12px;background:#fff;text-align:center}
+select:focus,input:focus,textarea:focus{outline:none;border-color:#0a7a5c}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,1fr)}.top{grid-template-columns:1fr}}
+.field label{font-size:15px;min-height:38px;text-align:center}
+.field input{font-size:26px;font-weight:700;padding:14px 6px}
+.notes{margin-top:14px}
+textarea{text-align:right;font-size:17px;min-height:64px;resize:vertical}
+button{width:100%;margin-top:16px;font-size:23px;font-weight:800;padding:17px;border:0;border-radius:14px;background:#0a7a5c;color:#fff;cursor:pointer}
+button:disabled{background:#9db8b0}
+#msg{display:none;margin-top:14px;padding:14px;border-radius:12px;font-size:18px;text-align:center;font-weight:700}
+.ok{background:#e2f5ec;color:#075c44}.err{background:#fde8e8;color:#8c1d1d}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>تقرير DME اليومي</h1>
+<div class="sub">المؤسسة العمومية للصحة الجوارية بالمشرية — حصيلة كل ساعتين، التاريخ يُسجل تلقائيًا عند الإرسال</div>
+<div class="card">
+<form id="f">
+<div class="top">
+<div><label>نقطة المناوبة</label>
+<select name="entry.828241406" id="point" required>
+<option value="">اختر…</option>
+<option>عيادة عمراني بومدين</option>
+<option>عيادة دريسي أحمد — البيوض</option>
+<option>عيادة زيان محمد الكبير</option>
+<option>عيادة رافعي محمد</option>
+<option>أخرى</option>
+</select></div>
+<div><label>التوقيت</label>
+<select name="entry.1475668176" id="period" required>
+<option value="">اختر…</option>
+<option>08:00-10:00</option><option>10:00-12:00</option><option>12:00-14:00</option>
+<option>14:00-16:00</option><option>16:00-18:00</option><option>18:00-20:00</option>
+<option>20:00-22:00</option><option>22:00-00:00</option><option>00:00-02:00</option>
+<option>02:00-04:00</option><option>04:00-06:00</option><option>06:00-08:00</option>
+</select></div>
+</div>
+<div class="grid" id="nums"></div>
+<div class="notes"><label>ملاحظات</label>
+<textarea name="entry.1636089311" placeholder="اكتب أي ملاحظة…"></textarea></div>
+<button type="submit" id="btn">إرسال الحصيلة</button>
+<div id="msg"></div>
+</form>
+</div>
+</div>
+<script>
+var fields=[
+["المسجلون في الاستقبال","453835162"],["المفحوصون من الطبيب","794034066"],
+["المفحوصون من طبيب الأسنان","1780068905"],["المتواجدون في قاعة العلاج","2108740021"],
+["الموجهون للحقن والعلاج","99446712"],["الموجهون لغرفة الملاحظة","926509636"],
+["الاستشفاء اليومي","1731388990"],["صور الأشعة المطلوبة","944309214"],
+["التحاليل المطلوبة","685052287"],["عدد أسماء المرضى في DME","966937167"],
+["الفحوصات المصادق عليها (شبه الطبي)","1546920246"]];
+var g=document.getElementById('nums');
+fields.forEach(function(x){
+ var d=document.createElement('div');d.className='field';
+ d.innerHTML='<label>'+x[0]+'</label><input type="number" inputmode="numeric" min="0" max="999" step="1" value="0" name="entry.'+x[1]+'" onfocus="this.select()">';
+ g.appendChild(d);
+});
+// auto-select the 2-hour period: in the first 20 minutes after a boundary,
+// the report is for the period that just ended; otherwise the current one.
+var now=new Date(), h=now.getHours(), p=document.getElementById('period');
+var start=(Math.floor(h/2)*2);
+if(now.getMinutes()<20 && h%2===0){ start=(start+22)%24; }
+var opts=p.options;
+for(var i=1;i<opts.length;i++){ if(parseInt(opts[i].text.slice(0,2),10)===start){p.selectedIndex=i;break;} }
+// remember the duty point on this phone
+var point=document.getElementById('point');
+try{
+  var saved=localStorage.getItem('dme_point');
+  if(saved){ point.value=saved; }
+  point.addEventListener('change',function(){ localStorage.setItem('dme_point',point.value); });
+}catch(e){}
+document.getElementById('f').addEventListener('submit',function(e){
+ e.preventDefault();
+ var btn=document.getElementById('btn'),msg=document.getElementById('msg');
+ btn.disabled=true;btn.textContent='جارٍ الإرسال…';
+ var data=new URLSearchParams(new FormData(this));
+ fetch('https://docs.google.com/forms/d/e/1FAIpQLSdiRpH6UZHaMGcwtWf8LZ-tocNLGKe8gacYzPLrItSrmKXpyg/formResponse',
+  {method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:data.toString()})
+ .then(function(){
+   msg.className='ok';msg.style.display='block';
+   var t=new Date();
+   var hh=('0'+t.getHours()).slice(-2), mm=('0'+t.getMinutes()).slice(-2);
+   msg.textContent='أُرسلت حصيلة '+point.value+' ('+p.value+') على الساعة '+hh+':'+mm+' ✓';
+   btn.textContent='أُرسلت ✓';
+   // stay disabled until something changes, so the same report is not sent twice
+   var form=document.getElementById('f');
+   var rearm=function(){ btn.disabled=false; btn.textContent='إرسال الحصيلة'; form.removeEventListener('input',rearm); form.removeEventListener('change',rearm); };
+   form.addEventListener('input',rearm);
+   form.addEventListener('change',rearm);
+ })
+ .catch(function(){
+   msg.className='err';msg.style.display='block';
+   msg.textContent='تعذر الإرسال، تحقق من الاتصال وحاول مجددًا';
+   btn.disabled=false;btn.textContent='إرسال الحصيلة';
+ });
+});
+</script>
+</body>
+</html>
