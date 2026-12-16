@@ -110,7 +110,13 @@ document.getElementById('f').addEventListener('submit',function(e){
    var v=function(i){return document.querySelector('[name="entry.'+i+'"]').value||'0';};
    var reg=+v('453835162'), ex=+v('794034066');
    var notes=document.querySelector('[name="entry.1636089311"]').value;
-   var txt='حصيلة DME — '+point.value+'\nالفترة: '+p.value+'\nالمسجلون في الاستقبال: '+reg+'\nالمفحوصون من الطبيب: '+ex+'\nالفجوة: '+(reg-ex)+'\nقاعة العلاج: '+v('2108740021')+'\nالأشعة المطلوبة: '+v('944309214')+'\nالتحاليل المطلوبة: '+v('685052287')+'\nأسماء المرضى في DME: '+v('966937167');
+   // report date = date the period started (22:00-00:00 sent after midnight belongs to the previous day)
+   var rd=new Date(t); if(parseInt(p.value.slice(0,2),10)===22 && t.getHours()<2){ rd.setDate(rd.getDate()-1); }
+   var rdate=('0'+rd.getDate()).slice(-2)+'/'+('0'+(rd.getMonth()+1)).slice(-2)+'/'+rd.getFullYear();
+   var txt='حصيلة DME — EPSP المشرية\n'+point.value+' — '+rdate+'\nالفترة: '+p.value+'\nالمسجلون في الاستقبال: '+reg+'\nالمفحوصون من الطبيب: '+ex+'\nالفجوة: '+(reg-ex)+'\nقاعة العلاج: '+v('2108740021')+'\nالأشعة المطلوبة: '+v('944309214')+'\nالتحاليل المطلوبة: '+v('685052287')+'\nأسماء المرضى في DME: '+v('966937167');
+   // remaining paper fields, only when non-zero, so nothing is silently dropped
+   var extra=[['المفحوصون من طبيب الأسنان','1780068905'],['الموجهون للحقن والعلاج','99446712'],['الموجهون لغرفة الملاحظة','926509636'],['الاستشفاء اليومي','1731388990'],['الفحوصات المصادق عليها (شبه الطبي)','1546920246']];
+   extra.forEach(function(x){ if(+v(x[1])>0){ txt+='\n'+x[0]+': '+v(x[1]); } });
    if(notes){txt+='\nملاحظات: '+notes;}
    document.getElementById('summary').value=txt;
    document.getElementById('summaryBox').style.display='block';
